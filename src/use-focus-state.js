@@ -2,6 +2,7 @@ import {
   useCallback, useRef, useState, useEffect,
 } from 'react';
 import { createNanoEvents } from './nano-events';
+import { getActiveElement } from './util';
 
 const mainbus = createNanoEvents();
 
@@ -51,10 +52,11 @@ export const useFocusState = (callbacks = {}) => {
   // initial focus
   useEffect(() => {
     if (ref.current) {
-      const isAlreadyFocused = ref.current === document.activeElement
-              || ref.current.contains(document.activeElement);
+      const activeElement = getActiveElement();
+      const isAlreadyFocused = ref.current === activeElement
+              || ref.current.contains(activeElement);
       setActive(isAlreadyFocused);
-      setState(getFocusState(document.activeElement, ref.current));
+      setState(getFocusState(activeElement, ref.current));
 
       if (isAlreadyFocused && callbacks.onFocus) {
         callbacks.onFocus();

@@ -76,6 +76,7 @@ Demo - https://codesandbox.io/s/5wmrwlvxv4.
   - `lockProps={}` to pass any extra props (except className) to the internal wrapper.
   - `hasPositiveIndices=false` to support a focus lock behavior when any elements tabIndex greater than 0.
   - `crossFrame=true` enables aggressive focus capturing within iframes
+  - `shadowRootHost` when your lock content lives inside a Shadow DOM, pass the shadow root element so focus lock can correctly handle focus changes
 
 ## Programmatic control
 Focus lock exposes a few methods to control focus programmatically.

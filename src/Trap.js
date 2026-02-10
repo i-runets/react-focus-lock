@@ -13,11 +13,11 @@ import {
   focusLastElement,
   captureFocusRestore,
 } from 'focus-lock';
-import { deferAction, extractRef } from './util';
+import { deferAction, extractRef, getActiveElement } from './util';
 import { mediumFocus, mediumBlur, mediumEffect } from './medium';
 
 const focusOnBody = () => (
-  document && document.activeElement === document.body
+  getActiveElement() === document.body
 );
 
 const isFreeFocus = () => focusOnBody() || focusIsHidden();
@@ -99,7 +99,14 @@ const activateTrap = () => {
   let result = false;
   if (lastActiveTrap) {
     const {
-      observed, persistentFocus, autoFocus, shards, crossFrame, focusOptions, noFocusGuards,
+      observed,
+      persistentFocus,
+      autoFocus,
+      shards,
+      crossFrame,
+      focusOptions,
+      noFocusGuards,
+      shadowRootHost,
     } = lastActiveTrap;
     const workingNode = observed || (lastPortaledElement && lastPortaledElement.portaledElement);
 
@@ -107,7 +114,7 @@ const activateTrap = () => {
     if (focusOnBody() && lastActiveFocus && lastActiveFocus !== document.body) {
       if (
         // it was removed
-        !document.body.contains(lastActiveFocus)
+        !(document.body.contains(lastActiveFocus) || (shadowRootHost?.contains(lastActiveFocus)))
           // or not focusable (this is expensive operation)!
           || isNotFocusable(lastActiveFocus)
       ) {
@@ -118,7 +125,7 @@ const activateTrap = () => {
       }
     }
 
-    const activeElement = document && document.activeElement;
+    const activeElement = getActiveElement();
     if (workingNode) {
       const workingArea = [
         workingNode,
@@ -172,7 +179,7 @@ const activateTrap = () => {
               lastPortaledElement = {};
             }
           }
-          lastActiveFocus = document && document.activeElement;
+          lastActiveFocus = getActiveElement();
           if (lastActiveFocus !== document.body) {
             tryRestoreFocus = captureFocusRestore(lastActiveFocus);
           }
@@ -182,10 +189,11 @@ const activateTrap = () => {
 
       if (document
           // element was changed by moveFocusInside
-          && activeElement !== document.activeElement
+          && activeElement !== getActiveElement()
           // fast check for any auto-guard
-          && document.querySelector('[data-focus-auto-guard]')) {
-        const newActiveElement = document && document.activeElement;
+          && (document.querySelector('[data-focus-auto-guard]') || shadowRootHost?.querySelector('[data-focus-auto-guard]'))
+      ) {
+        const newActiveElement = getActiveElement();
         const allNodes = expandFocusableNodes(workingArea);
         const focusedIndex = allNodes.map(({ node }) => node).indexOf(newActiveElement);
         if (focusedIndex > -1) {
@@ -248,18 +256,30 @@ const onWindowBlur = () => {
   });
 };
 
-const attachHandler = () => {
+const attachHandler = (trap) => {
+  const shadowRootHost = trap?.shadowRootHost;
+
   document.addEventListener('focusin', onTrap);
   document.addEventListener('focusout', onBlur);
   window.addEventListener('focus', onWindowFocus);
   window.addEventListener('blur', onWindowBlur);
+  if (shadowRootHost) {
+    shadowRootHost.addEventListener('focusin', onTrap);
+    shadowRootHost.addEventListener('focusout', onBlur);
+  }
 };
 
-const detachHandler = () => {
+const detachHandler = (trap) => {
+  const shadowRootHost = trap?.shadowRootHost;
+
   document.removeEventListener('focusin', onTrap);
   document.removeEventListener('focusout', onBlur);
   window.removeEventListener('focus', onWindowFocus);
   window.removeEventListener('blur', onWindowBlur);
+  if (shadowRootHost) {
+    shadowRootHost.removeEventListener('focusin', onTrap);
+    shadowRootHost.removeEventListener('focusout', onBlur);
+  }
 };
 
 function reducePropsToState(propsList) {
@@ -280,7 +300,7 @@ const focusLockAPI = {
 function handleStateChangeOnClient(traps) {
   const trap = traps.slice(-1)[0];
   if (trap && !lastActiveTrap) {
-    attachHandler();
+    attachHandler(trap);
   }
 
   const lastTrap = lastActiveTrap;
@@ -305,7 +325,7 @@ function handleStateChangeOnClient(traps) {
     activateTrap(true);
     deferAction(activateTrap);
   } else {
-    detachHandler();
+    detachHandler(lastTrap);
     lastActiveFocus = null;
   }
 }

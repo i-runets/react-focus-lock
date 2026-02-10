@@ -1,7 +1,7 @@
 import { useContext, useMemo, useRef } from 'react';
 import { focusScope } from './scope';
 import { mediumEffect } from './medium';
-import { extractRef } from './util';
+import { extractRef, getActiveElement } from './util';
 
 const collapseRefs = shards => (
   shards.map(extractRef).filter(Boolean)
@@ -25,7 +25,7 @@ export const useFocusController = (...shards) => {
       return withMedium((car) => {
         car.moveFocusInside(collapseRefs(ref.current), null);
         car.focusNextElement(
-          document.activeElement,
+          getActiveElement(),
           { scope: collapseRefs(ref.current), ...options },
         );
       });
@@ -34,7 +34,7 @@ export const useFocusController = (...shards) => {
       return withMedium((car) => {
         car.moveFocusInside(collapseRefs(ref.current), null);
         car.focusPrevElement(
-          document.activeElement,
+          getActiveElement(),
           { scope: collapseRefs(ref.current), ...options },
         );
       });
