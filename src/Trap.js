@@ -317,6 +317,11 @@ function handleStateChangeOnClient(traps) {
     }
   }
 
+  if (trap && lastTrap && trap.shadowRootHost !== lastTrap.shadowRootHost) {
+    detachHandler(lastTrap);
+    attachHandler(trap);
+  }
+
   if (trap) {
     lastActiveFocus = null;
     if (!sameTrap || lastTrap.observed !== trap.observed) {
