@@ -106,6 +106,11 @@ export interface ReactFocusLockProps<ChildrenType = ReactNode, LockProps = Recor
    */
   shards?: Array<RefObject<any> | HTMLElement>;
 
+  /**
+   * When your lock content lives inside a Shadow DOM, pass the shadow root element so focus lock can correctly handle focus changes 
+   */
+  shadowRootHost?: ShadowRoot;
+
   children?: ChildrenType;
 }
 

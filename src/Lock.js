@@ -12,6 +12,7 @@ import {
   mediumFocus, mediumBlur, mediumSidecar,
 } from './medium';
 import { focusScope } from './scope';
+import { getActiveElement } from './util';
 
 const emptyArray = [];
 
@@ -39,6 +40,7 @@ const FocusLock = forwardRef(function FocusLockUI(props, parentRef) {
     as: Container = 'div',
     lockProps: containerProps = {},
     sideCar: SideCar,
+    shadowRootHost,
 
     returnFocus: shouldReturnFocus = false,
     focusOptions,
@@ -53,7 +55,7 @@ const FocusLock = forwardRef(function FocusLockUI(props, parentRef) {
 
   const onActivation = useCallback(({ captureFocusRestore }) => {
     if (!originalFocusedElement.current) {
-      const activeElement = document?.activeElement;
+      const activeElement = getActiveElement();
       originalFocusedElement.current = activeElement;
       // store stack reference
       if (activeElement !== document.body) {
@@ -179,6 +181,7 @@ const FocusLock = forwardRef(function FocusLockUI(props, parentRef) {
           returnFocus={returnFocus}
           focusOptions={focusOptions}
           noFocusGuards={noFocusGuards}
+          shadowRootHost={shadowRootHost}
         />
       )}
       <Container
@@ -226,6 +229,8 @@ FocusLock.propTypes = {
   onDeactivation: func,
 
   sideCar: any.isRequired,
+
+  shadowRootHost: any,
 };
 
 export default FocusLock;
